@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>杠杆博弈游戏</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <section class="terminal-strip">
+      <div class="strip-item">
+        <span>市场类型</span>
+        <strong>Survival Probability</strong>
+      </div>
+      <div class="strip-item">
+        <span>撮合频率</span>
+        <strong>60s / Round</strong>
+      </div>
+      <div class="strip-item">
+        <span>开奖逻辑</span>
+        <strong>独立生存概率</strong>
+      </div>
+      <div class="strip-item">
+        <span>大奖概率</span>
+        <strong>0.16%</strong>
+      </div>
+    </section>
+
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Perpetual Arena</p>
+        <h1>生存概率博弈盘</h1>
+        <p class="hero-text">
+          每 60 秒开启一回合。回合封盘后，不再判断阵营结果，所有仓位都直接按 <span>1 / 杠杆</span> 的独立概率判定能否存活。活下来的仓位，按放大后的总仓位吃下奖池。
+        </p>
+        <div class="hero-tags">
+          <span>全仓博弈</span>
+          <span>瞬时结算</span>
+          <span>高倍淘汰</span>
+        </div>
+      </div>
+      <div class="round-card">
+        <div class="round-topline">
+          <span>第 <strong id="round-number">1</strong> 回合</span>
+          <span id="round-status" class="status-badge betting">下注中</span>
+        </div>
+        <div class="countdown-wrap">
+          <div class="countdown-ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+              <circle class="ring-progress" id="ring-progress" cx="60" cy="60" r="50"></circle>
+            </svg>
+            <div class="countdown-label">
+              <span id="countdown">60</span>
+              <small>秒</small>
+            </div>
+          </div>
+          <div class="outcome-panel">
+            <div class="metric">
+              <span>本回合模式</span>
+              <strong id="outcome-direction">独立判定</strong>
+            </div>
+            <div class="metric">
+              <span>大奖触发率</span>
+              <strong>1 / 625</strong>
+            </div>
+            <div class="metric">
+              <span>风险模式</span>
+              <strong>Winner Takes Size</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="pool-stage card">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Dynamic Pool</p>
+            <h2>仓位泡泡池</h2>
+          </div>
+          <div class="legend">
+            <span><i class="dot dot-long"></i> 存活仓位</span>
+            <span><i class="dot dot-player"></i> 我的仓位</span>
+            <span><i class="dot dot-dead"></i> 爆仓</span>
+          </div>
+        </div>
+        <div id="bubble-pool" class="bubble-pool" aria-label="玩家仓位池">
+          <div class="pool-overlay">
+            <div class="pool-overview">
+              <div class="pool-stat emphasis">
+                <span>现在池子里总金额</span>
+                <strong id="round-prize">0</strong>
+              </div>
+              <div class="pool-stat">
+                <span>本回合 Token 奖励</span>
+                <strong>1.0 Token</strong>
+              </div>
+              <div class="pool-stat jackpot">
+                <span>大奖累计金额</span>
+                <strong id="jackpot-pool">0.2</strong>
+              </div>
+              <div class="pool-stat">
+                <span>当前活跃仓位数</span>
+                <strong id="active-bets">0</strong>
+              </div>
+            </div>
+            <div id="round-summary" class="round-summary pool-summary">
+              等待玩家下注，泡泡会在池子里随仓位大小动态挤压与漂移。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="card control-card">
+          <div class="section-head slim">
+            <div>
+              <p class="eyebrow">Order Ticket</p>
+              <h2>开仓面板</h2>
+            </div>
+          </div>
+
+          <form id="bet-form" class="bet-form">
+            <div class="risk-grid">
+              <div class="risk-card">
+                <span>玩家 U 余额</span>
+                <strong id="player-u-balance">10,000 U</strong>
+                <em id="player-u-balance-change" class="balance-change"></em>
+              </div>
+              <div class="risk-card">
+                <span>玩家 Token 余额</span>
+                <strong id="player-token-balance">0 Token</strong>
+                <em id="player-token-balance-change" class="balance-change"></em>
+              </div>
+            </div>
+
+            <label>
+              交易员
+              <input id="player-name" name="playerName" type="text" maxlength="16" value="玩家1" placeholder="例如：Alice" required>
+            </label>
+
+            <label>
+              保证金（U）
+              <input id="stake" name="stake" type="number" min="1" step="1" value="10000" required>
+            </label>
+
+            <div class="slider-block">
+              <div class="slider-head">
+                <span>杠杆倍数</span>
+                <strong id="leverage-display">x1</strong>
+              </div>
+              <input id="leverage" name="leverage" type="range" min="1" max="1001" step="1" value="1" required>
+              <div class="slider-scale">
+                <span>x1</span>
+                <span>x1001</span>
+              </div>
+            </div>
+
+            <div class="position-preview">
+              <span>总仓位</span>
+              <strong id="position-preview">10,000 U</strong>
+            </div>
+
+            <div class="risk-grid">
+              <div class="risk-card">
+                <span>玩家本回合总仓位</span>
+                <strong id="player-round-position">0 U</strong>
+              </div>
+              <div class="risk-card">
+                <span>玩家本回合总仓占比</span>
+                <strong id="player-round-share">0%</strong>
+              </div>
+            </div>
+
+            <div class="risk-grid">
+              <div class="risk-card">
+                <span>存活概率</span>
+                <strong id="survival-preview">100%</strong>
+              </div>
+              <div class="risk-card">
+                <span>淘汰概率</span>
+                <strong id="elimination-preview">0%</strong>
+              </div>
+            </div>
+
+            <button type="submit" class="primary-btn">投入仓位</button>
+          </form>
+        </section>
+
+        <section class="card result-card">
+          <div class="section-head slim">
+            <div>
+              <p class="eyebrow">Live Ranking</p>
+              <h2>仓位结算榜</h2>
+            </div>
+          </div>
+          <div id="leaderboard" class="leaderboard"></div>
+        </section>
+
+        <section class="card feed-card">
+          <div class="section-head slim">
+            <div>
+              <p class="eyebrow">Execution Feed</p>
+              <h2>成交与清算播报</h2>
+            </div>
+          </div>
+          <div id="round-feed" class="round-feed"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <template id="leaderboard-row-template">
+    <article class="leader-row">
+      <div class="leader-main">
+        <strong class="leader-name"></strong>
+        <span class="leader-meta"></span>
+      </div>
+      <div class="leader-side">
+        <strong class="leader-reward"></strong>
+        <span class="leader-state"></span>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

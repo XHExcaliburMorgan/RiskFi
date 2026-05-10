@@ -1,0 +1,6 @@
+*.log
+*.out
+*.err
+server.out.log
+server.err.log
+serve.log
